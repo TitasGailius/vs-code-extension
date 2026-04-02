@@ -236,6 +236,33 @@ $tests = new class {
         return str_starts_with($method->getName(), 'test')
             || $method->getAttributes(Test::class) !== [];
     }
+
+    public function pestConfig(): array
+    {
+        if (! $this->isPestInstalled()) {
+            return [];
+        }
+
+        if (is_null($pest = TestSuite::getInstance())) {
+            return [];
+        }
+
+        $reflection = new ReflectionProperty($pest->tests, 'uses');
+        $uses = $reflection->getValue($pest->tests);
+
+        return collect($uses)->map(function (array $entry, string $path) {
+            [$classOrTraits] = $entry;
+
+            return [
+                'path' => LaravelVsCode::relativePath($path),
+                'classes' => array_values(array_filter($classOrTraits, 'class_exists')),
+                'traits' => array_values(array_filter($classOrTraits, 'trait_exists')),
+            ];
+        })->values()->all();
+    }
 };
 
-echo json_encode($tests->all());
+echo json_encode([
+    'tests' => $tests->all(),
+    'pestConfig' => $tests->pestConfig(),
+]);

@@ -17,16 +17,29 @@ export interface TestSuite {
     }[];
 }
 
+export interface PestConfigEntry {
+    path: string;
+    classes: string[];
+    traits: string[];
+}
+
+interface TestsResponse {
+    tests: TestSuite[];
+    pestConfig: PestConfigEntry[];
+}
+
 export const updateExplorer = async (controller: vscode.TestController) => {
-    const suites = await getTestSuites();
+    const response = await getTestsResponse();
 
     controller.items.replace(
-        suites.map((suite) => buildSuiteItem(controller, suite)),
+        response.tests.map((suite) => buildSuiteItem(controller, suite)),
     );
+
+    return response.pestConfig;
 };
 
-const getTestSuites = () => {
-    return runInLaravel<TestSuite[]>(template("tests"));
+const getTestsResponse = () => {
+    return runInLaravel<TestsResponse>(template("tests"));
 };
 
 const buildSuiteItem = (
